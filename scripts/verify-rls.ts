@@ -126,6 +126,23 @@ try {
     (await b.db.from("plan_tasks").insert({ plan_id: pub!.id, scheduled_date: "2026-12-17", title: "hijack" })).error !== null,
   );
 
+  // ── daily board (group_board RPC) ──
+  await a.db.from("plan_tasks").update({ is_completed: true }).eq("title", "task-progress_only");
+  await a.db.from("plan_tasks").update({ is_completed: true }).eq("title", "task-private");
+  type Row = { user_id: string; total: number; completed: number; tasks: { title: string }[]; active_dates: string[]; numbers_visible: boolean };
+  const boardRow = async (u: User) =>
+    ((await u.db.rpc("group_board", { p_date: "2026-12-17" })).data as Row[] | null)?.find((r) => r.user_id === a.id);
+  const bView = await boardRow(b);
+  check("board: groupmate counts public + progress_only (2, 1 done)", bView?.total === 2 && bView.completed === 1);
+  check("board: groupmate sees only public task titles", JSON.stringify(bView?.tasks.map((t) => t.title)) === '["task-public"]');
+  check("board: private completion not in groupmate's streak dates", bView?.active_dates.length === 1);
+  const profView = await boardRow(prof);
+  check("board: professor counts all but private (3)", profView?.total === 3 && profView.tasks.length === 3);
+  const selfView = await boardRow(a);
+  check("board: owner counts everything (4, 2 done)", selfView?.total === 4 && selfView.completed === 2);
+  check("board: other group gets no row for a", (await boardRow(c)) === undefined);
+  check("board: profile-less/anon get nothing", (await rows(createClient(url, anonKey).rpc("group_board", { p_date: "2026-12-17" }))) === 0);
+
   // ── profiles & roles ──
   check("groupmates see each other (4)", (await rows(a.db.from("profiles").select("id"))) === 4);
   check("other group sees only itself", (await rows(c.db.from("profiles").select("id"))) === 1);
@@ -137,13 +154,40 @@ try {
   check("leader can rename group", (await rows(leader.db.from("study_groups").update({ name: "RLS 그룹1!" }).eq("id", g1 as string).select())) === 1);
   check("other group cannot see group 1", (await rows(c.db.from("study_groups").select("id").eq("id", g1 as string))) === 0);
 
-  // ── announcements: staff = professor / content admin / leader ──
+  // ── announcements: professor / content admin only ──
   check("student cannot post announcement", (await b.db.from("announcements").insert({ title: "x" })).error !== null);
-  check("leader can post announcement", (await leader.db.from("announcements").insert({ title: "리더 공지" })).error === null);
+  check("leader (not admin) cannot post announcement", (await leader.db.from("announcements").insert({ title: "리더 공지" })).error !== null);
+  check("professor can post announcement", (await prof.db.from("announcements").insert({ title: "교수 공지" })).error === null);
   check("leader can make a member content admin", (await rows(leader.db.from("group_members").update({ is_content_admin: true }).eq("user_id", a.id).select())) === 1);
   check("content admin can post announcement", (await a.db.from("announcements").insert({ title: "관리자 공지" })).error === null);
   check("groupmate reads group announcements", (await rows(b.db.from("announcements").select("id"))) === 2);
   check("other group reads none", (await rows(c.db.from("announcements").select("id"))) === 0);
+  check("student cannot delete announcement", (await rows(b.db.from("announcements").delete().eq("title", "교수 공지").select())) === 0);
+
+  // ── announcement comments ──
+  const { data: ann } = await admin.from("announcements").select("id").eq("title", "교수 공지").single();
+  const annId = ann!.id;
+  check("student comments on own group's notice", (await b.db.from("announcement_comments").insert({ announcement_id: annId, content: "질문 있어요" })).error === null);
+  check("other group cannot comment", (await c.db.from("announcement_comments").insert({ announcement_id: annId, content: "x" })).error !== null);
+  check("cannot comment as someone else", (await b.db.from("announcement_comments").insert({ announcement_id: annId, content: "x", author_id: a.id })).error !== null);
+  check("groupmate reads comments", (await rows(leader.db.from("announcement_comments").select("id"))) === 1);
+  check("other group reads no comments", (await rows(c.db.from("announcement_comments").select("id"))) === 0);
+  check("student cannot delete another's comment", (await rows(leader.db.from("announcement_comments").delete().eq("announcement_id", annId).select())) === 0);
+  check("cannot edit comments", (await rows(b.db.from("announcement_comments").update({ content: "수정" }).eq("announcement_id", annId).select())) === 0);
+  check("professor moderates (deletes) a comment", (await rows(prof.db.from("announcement_comments").delete().eq("announcement_id", annId).select())) === 1);
+
+  // ── task timer sessions ──
+  const { data: aTask } = await admin.from("plan_tasks").select("id").eq("user_id", a.id).limit(1).single();
+  const { data: bTask } = await admin.from("plan_tasks").select("id").eq("user_id", b.id).limit(1).maybeSingle();
+  check("owner starts a timer on own task", (await a.db.from("task_sessions").insert({ task_id: aTask!.id })).error === null);
+  check("only one running timer per person", (await a.db.from("task_sessions").insert({ task_id: aTask!.id })).error !== null);
+  if (bTask) check("cannot time someone else's task", (await a.db.from("task_sessions").insert({ task_id: bTask.id })).error !== null);
+  check("cannot insert a session as someone else", (await b.db.from("task_sessions").insert({ task_id: aTask!.id, user_id: a.id })).error !== null);
+  check("groupmate/professor cannot read timer sessions", (await rows(b.db.from("task_sessions").select("id"))) === 0 && (await rows(prof.db.from("task_sessions").select("id"))) === 0);
+  check("owner reads own sessions", (await rows(a.db.from("task_sessions").select("id"))) === 1);
+
+  // ── plan color ──
+  check("plan color rejects non-hex", (await a.db.from("study_plans").insert({ title: "c", start_date: "2026-12-01", end_date: "2026-12-02", color: "red" })).error !== null);
 
   // ── sessions ──
   const { error: sessErr } = await prof.db.from("class_sessions").insert({ session_number: 1, title: "rls", session_date: "2026-12-17", status: "published" });
