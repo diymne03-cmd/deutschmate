@@ -14,13 +14,15 @@ function parsePlan(fd: FormData) {
   const start_date = text(fd, "start_date");
   const end_date = text(fd, "end_date");
   const visibility = text(fd, "visibility");
+  const track = text(fd, "track") || null;
+  if (track && track.length > 40) return { error: "트랙은 40자 이하로 입력하세요." };
   const color = text(fd, "color").toLowerCase();
   if (!/^#[0-9a-f]{6}$/.test(color)) return { error: "색상을 확인하세요." };
   if (title.length < 1 || title.length > 100) return { error: "제목은 1~100자로 입력하세요." };
   if (!isValidDate(start_date) || !isValidDate(end_date)) return { error: "날짜를 확인하세요." };
   if (end_date < start_date) return { error: "종료일이 시작일보다 빠릅니다." };
   if (!isVisibility(visibility)) return { error: "공개 범위를 선택하세요." };
-  return { plan: { title, description, start_date, end_date, visibility, color } };
+  return { plan: { title, description, start_date, end_date, visibility, color, track } };
 }
 
 /** Create when no id, otherwise update (RLS: owner only). */
