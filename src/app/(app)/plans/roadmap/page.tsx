@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { kstToday } from "@/lib/kst";
-import { getMyProgress } from "@/lib/my-progress";
 import { rateOf } from "@/lib/progress";
 import { bottlenecks, monthSpan, monthsBetween, place, rows, seasonBands, textOn } from "@/lib/roadmap";
 import { createClient, requireMember } from "@/lib/supabase/server";
@@ -8,22 +7,37 @@ import { createClient, requireMember } from "@/lib/supabase/server";
 const LABEL_W = "11rem";
 const LANE_H = 2.25; // rem per lane
 
-export default async function RoadmapPage() {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Own roadmap, or a groupmate's (?user=) limited to the plans their visibility lets the viewer read (RLS). */
+export default async function RoadmapPage({ searchParams }: { searchParams: Promise<{ user?: string }> }) {
   const { profile } = await requireMember();
+  const requested = (await searchParams).user ?? "";
+  const userId = UUID_RE.test(requested) ? requested : profile.id;
+  const own = userId === profile.id;
   const supabase = await createClient();
-  const [{ data }, p] = await Promise.all([
-    supabase.from("study_plans").select("id, title, track, start_date, end_date, color").eq("user_id", profile.id).order("start_date"),
-    getMyProgress(profile.id),
+  const [{ data }, { data: taskRows }, { data: who }] = await Promise.all([
+    supabase.from("study_plans").select("id, title, track, start_date, end_date, color").eq("user_id", userId).order("start_date"),
+    supabase.from("plan_tasks").select("plan_id, scheduled_date, is_completed, actual_minutes").eq("user_id", userId),
+    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
   ]);
   const plans = data ?? [];
+  const tasks = taskRows ?? [];
   const today = kstToday();
+  const owner = own ? "" : `${who?.display_name ?? ""}님의 `;
 
   if (plans.length === 0) {
     return (
       <main className="mx-auto flex max-w-lg flex-col gap-4 p-4">
-        <h1 className="text-xl font-bold">로드맵</h1>
+        <h1 className="text-xl font-bold">{owner}로드맵</h1>
         <p className="text-sm text-muted-foreground">
-          플랜이 없습니다. <Link href="/plans" className="underline">플랜</Link>을 만들고 &lsquo;트랙&rsquo;을 지정하면 같은 트랙끼리 한 줄에 표시됩니다.
+          {own ? (
+            <>
+              플랜이 없습니다. <Link href="/plans" className="underline">플랜</Link>을 만들고 &lsquo;트랙&rsquo;을 지정하면 같은 트랙끼리 한 줄에 표시됩니다.
+            </>
+          ) : (
+            "볼 수 있는 플랜이 없습니다."
+          )}
         </p>
       </main>
     );
@@ -36,7 +50,7 @@ export default async function RoadmapPage() {
   const todayPos = place({ start_date: today, end_date: today }, span);
   const grid = { gridTemplateColumns: `${LABEL_W} repeat(${months.length}, minmax(3.5rem, 1fr))` };
   const lines = { gridColumn: `2 / span ${months.length}` };
-  const rate = (planId: string) => rateOf(p.tasks.filter((t) => t.plan_id === planId));
+  const rate = (planId: string) => rateOf(tasks.filter((t) => t.plan_id === planId));
   const crunch = bottlenecks(plans, months);
 
   return (
@@ -44,9 +58,13 @@ export default async function RoadmapPage() {
       <div className="flex items-baseline justify-between gap-2">
         <h1 className="text-xl font-bold">
           {months[0].slice(0, 4)}
-          {months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4) && `–${months[months.length - 1].slice(0, 4)}`} 통합 로드맵
+          {months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4) && `–${months[months.length - 1].slice(0, 4)}`} {owner}통합 로드맵
         </h1>
-        <Link href="/plans" className="text-sm underline">플랜 편집</Link>
+        {own ? (
+          <Link href="/plans" className="text-sm underline">플랜 편집</Link>
+        ) : (
+          <Link href={`/members/${userId}`} className="text-sm underline">← {who?.display_name}님의 하루</Link>
+        )}
       </div>
 
       <div className="overflow-x-auto rounded-xl border bg-card p-3">

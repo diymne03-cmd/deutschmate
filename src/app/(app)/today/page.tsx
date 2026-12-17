@@ -9,6 +9,7 @@ import { rateOf } from "@/lib/progress";
 import { createClient, requireMember } from "@/lib/supabase/server";
 import { addTask } from "./actions";
 import { Journal } from "./journal";
+import { ReflectionCard } from "./reflection";
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const weekday = (d: string) => WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()];
@@ -21,7 +22,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const future = date > today;
 
   const supabase = await createClient();
-  const [{ data: tasks }, { data: plans }] = await Promise.all([
+  const [{ data: tasks }, { data: plans }, { data: reflection }, { data: perspectives }] = await Promise.all([
     supabase
       .from("plan_tasks")
       .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color), task_sessions(started_at, ended_at)")
@@ -29,6 +30,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       .eq("scheduled_date", date)
       .order("title"),
     supabase.from("study_plans").select("id, title, start_date, end_date").eq("user_id", profile.id).order("start_date"),
+    supabase.from("reflections").select("content, visibility").match({ user_id: profile.id, kst_date: date }).maybeSingle(),
+    supabase
+      .from("perspectives")
+      .select("id, content, created_at, author_id, author:profiles!perspectives_author_id_fkey(display_name)")
+      .match({ owner_id: profile.id, kst_date: date })
+      .order("created_at"),
   ]);
   const rate = rateOf((tasks ?? []).map((t) => ({ ...t, scheduled_date: date })));
   // Preselect a plan whose range covers the date.
@@ -70,6 +77,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </Card>
 
       {!future && <Journal tasks={tasks ?? []} />}
+      {!future && <ReflectionCard date={date} viewerId={profile.id} reflection={reflection} perspectives={perspectives ?? []} />}
 
       <Card>
         <CardHeader>

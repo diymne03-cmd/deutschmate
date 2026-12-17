@@ -117,9 +117,9 @@ export default async function Home() {
                 <div className="flex items-center gap-2">
                   <span aria-hidden className="size-8 rounded-full" style={{ backgroundColor: m.avatar_color }} />
                   <div className="flex-1">
-                    <p className="font-medium">
-                      {m.display_name} {allDone && "🎉"}
-                    </p>
+                    <Link href={`/members/${m.user_id}`} className="font-medium hover:underline">
+                      {m.display_name} {allDone && "🎉"} <span className="text-xs text-muted-foreground">›</span>
+                    </Link>
                     <p className="text-xs text-muted-foreground">{ROLE_LABEL[m.member_role]}</p>
                   </div>
                   {m.numbers_visible && (
