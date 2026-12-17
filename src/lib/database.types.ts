@@ -559,7 +559,6 @@ export type Database = {
           kst_date: string
           updated_at: string
           user_id: string
-          visibility: string
         }
         ComputedFields: never
         Insert: {
@@ -567,14 +566,12 @@ export type Database = {
           kst_date: string
           updated_at?: string
           user_id?: string
-          visibility?: string
         }
         Update: {
           content?: string
           kst_date?: string
           updated_at?: string
           user_id?: string
-          visibility?: string
         }
         Relationships: [
           {

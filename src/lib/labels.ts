@@ -19,10 +19,4 @@ export const PLAN_COLORS = [
   { hex: "#14532d", name: "짙은 숲" },
 ];
 
-export const REFLECTION_VISIBILITY = {
-  professor: "교수님만",
-  group: "스터디원 + 교수님",
-  private: "나만 보기",
-} as const;
-
 export const isVisibility = (v: string): v is Enums<"plan_visibility"> => v in VISIBILITY;

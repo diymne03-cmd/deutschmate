@@ -186,18 +186,18 @@ try {
   check("groupmate/professor cannot read timer sessions", (await rows(b.db.from("task_sessions").select("id"))) === 0 && (await rows(prof.db.from("task_sessions").select("id"))) === 0);
   check("owner reads own sessions", (await rows(a.db.from("task_sessions").select("id"))) === 1);
 
-  // ── reflections (group / professor / private) ──
+  // ── reflections: only the author and their professor ──
   const D = "2026-12-17";
-  await a.db.from("reflections").insert({ kst_date: D, content: "그룹 공개 회고", visibility: "group" });
-  await a.db.from("reflections").insert({ kst_date: "2026-12-16", content: "교수님만 회고" }); // default: professor
-  await a.db.from("reflections").insert({ kst_date: "2026-12-15", content: "나만 회고", visibility: "private" });
+  await a.db.from("reflections").insert({ kst_date: D, content: "첫째 날 회고" });
+  await a.db.from("reflections").insert({ kst_date: "2026-12-16", content: "둘째 날 회고" });
   const reads = async (u: User) => ((await u.db.from("reflections").select("content").eq("user_id", a.id)).data ?? []).map((r) => r.content).sort().join(",");
-  check("owner reads all own reflections", (await reads(a)) === "교수님만 회고,그룹 공개 회고,나만 회고");
-  check("groupmate reads only group reflections", (await reads(b)) === "그룹 공개 회고");
-  check("professor reads group + professor reflections", (await reads(prof)) === "교수님만 회고,그룹 공개 회고");
+  check("owner reads own reflections", (await reads(a)) === "둘째 날 회고,첫째 날 회고");
+  check("professor reads a student's reflections", (await reads(prof)) === "둘째 날 회고,첫째 날 회고");
+  check("groupmate reads no reflections", (await reads(b)) === "");
+  check("leader reads no reflections", (await reads(leader)) === "");
   check("other group reads no reflections", (await reads(c)) === "");
   check("cannot write a reflection as someone else", (await b.db.from("reflections").insert({ user_id: a.id, kst_date: D, content: "x" })).error !== null);
-  check("bad reflection visibility rejected", (await a.db.from("reflections").insert({ kst_date: "2026-12-14", content: "x", visibility: "public" })).error !== null);
+  check("professor cannot edit a student's reflection", (await rows(prof.db.from("reflections").update({ content: "수정" }).eq("user_id", a.id).select())) === 0);
 
   // ── perspectives: professor writes, only the student it's about reads ──
   check("professor leaves a perspective on a student's day", (await prof.db.from("perspectives").insert({ owner_id: a.id, kst_date: D, content: "이렇게도 보였어요" })).error === null);
