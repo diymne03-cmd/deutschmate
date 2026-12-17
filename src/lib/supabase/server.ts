@@ -3,10 +3,12 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Database } from "@/lib/database.types";
+import { authCookieOptions, REMEMBER_COOKIE, remembers } from "@/lib/supabase/remember";
 
 /** Per-request client acting as the signed-in user (RLS applies). */
 export async function createClient() {
   const cookieStore = await cookies();
+  const remember = remembers(cookieStore.get(REMEMBER_COOKIE)?.value);
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -15,7 +17,7 @@ export async function createClient() {
         getAll: () => cookieStore.getAll(),
         setAll(list) {
           try {
-            list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+            list.forEach(({ name, value, options }) => cookieStore.set(name, value, authCookieOptions(options, remember)));
           } catch {
             // Called from a Server Component: cookies are read-only there; middleware refreshes the session.
           }

@@ -39,6 +39,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               minLength={isSignup ? 8 : undefined}
               autoComplete={isSignup ? "new-password" : "current-password"}
             />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="remember" defaultChecked className="size-4 accent-emerald-600" />
+              로그인 상태 유지
+              <span className="text-xs text-muted-foreground">(공용 PC에서는 해제)</span>
+            </label>
             {state?.error && (
               <p role="alert" className="text-sm text-destructive">
                 {state.error}

@@ -1,10 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authCookieOptions, REMEMBER_COOKIE, remembers } from "@/lib/supabase/remember";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/demo"];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const remember = remembers(request.cookies.get(REMEMBER_COOKIE)?.value);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -15,7 +17,7 @@ export async function middleware(request: NextRequest) {
         setAll(list) {
           list.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
-          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          list.forEach(({ name, value, options }) => response.cookies.set(name, value, authCookieOptions(options, remember)));
         },
       },
     },

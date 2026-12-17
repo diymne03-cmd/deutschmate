@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { REMEMBER_COOKIE } from "@/lib/supabase/remember";
 
 export type FormState = { error?: string; ok?: string; values?: Record<string, string> } | undefined;
 
@@ -68,6 +70,7 @@ async function signupInner(fd: FormData): Promise<FormState> {
     return { error: redeemError(error.message) };
   }
 
+  await setRemember(fd);
   const supabase = await createClient();
   await supabase.auth.signInWithPassword({ email, password });
   redirect("/");
@@ -99,7 +102,15 @@ async function joinWithCodeInner(fd: FormData): Promise<FormState> {
   redirect("/");
 }
 
+/** Sets the marker before signing in so the new auth cookies get the right lifetime. */
+async function setRemember(fd: FormData) {
+  const store = await cookies();
+  if (fd.get("remember") === "on") store.delete(REMEMBER_COOKIE);
+  else store.set(REMEMBER_COOKIE, "0", { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production" });
+}
+
 async function loginInner(fd: FormData): Promise<FormState> {
+  await setRemember(fd);
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: field(fd, "email").toLowerCase(),
@@ -127,5 +138,6 @@ export async function login(_: FormState, fd: FormData) {
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(REMEMBER_COOKIE);
   redirect("/login");
 }
