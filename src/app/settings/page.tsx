@@ -4,14 +4,13 @@ import { logout } from "@/app/auth-actions";
 import { PushToggle } from "@/components/push-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCurrentProfile } from "@/lib/supabase/server";
+import { getCurrentProfile, ROLE_LABEL } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
-
-const ROLE_LABEL = { student: "학생", professor: "교수님" } as const;
 
 export default async function SettingsPage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
+  const member = profile.group_members;
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-4 p-4">
@@ -25,8 +24,10 @@ export default async function SettingsPage() {
         <CardHeader>
           <CardTitle>프로필</CardTitle>
           <p className="text-sm text-muted-foreground">
-            {profile.email} · {ROLE_LABEL[profile.role]}
-            {profile.is_content_admin && " · 자료 관리자"}
+            {profile.email}
+            {member && ` · ${member.study_groups?.name} · ${ROLE_LABEL[member.member_role]}`}
+            {member?.is_leader && " · 그룹장"}
+            {member?.is_content_admin && " · 자료 관리자"}
           </p>
         </CardHeader>
         <CardContent>

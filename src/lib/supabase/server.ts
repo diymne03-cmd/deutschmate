@@ -24,13 +24,19 @@ export async function createClient() {
   );
 }
 
-/** The signed-in user's profile, or null. */
+/** The signed-in user's profile with their group membership (`group_members` is null when in no group), or null. */
 export async function getCurrentProfile() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  const { data } = await supabase
+    .from("profiles")
+    .select("*, group_members(group_id, member_role, is_content_admin, is_leader, study_groups(name))")
+    .eq("id", user.id)
+    .maybeSingle();
   return data;
 }
+
+export const ROLE_LABEL = { student: "학생", professor: "교수님" } as const;
