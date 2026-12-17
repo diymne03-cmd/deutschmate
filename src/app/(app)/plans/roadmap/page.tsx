@@ -18,7 +18,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const [{ data }, { data: taskRows }, { data: who }] = await Promise.all([
     supabase.from("study_plans").select("id, title, track, start_date, end_date, color").eq("user_id", userId).order("start_date"),
-    supabase.from("plan_tasks").select("plan_id, scheduled_date, is_completed, actual_minutes").eq("user_id", userId),
+    supabase.from("plan_tasks").select("plan_id, scheduled_date, is_completed, actual_seconds").eq("user_id", userId),
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
   ]);
   const plans = data ?? [];

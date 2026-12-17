@@ -214,6 +214,17 @@ try {
   check("professor takes one back", (await rows(prof.db.from("perspectives").delete().eq("kst_date", "2026-12-16").select())) === 1);
   check("student removes one", (await rows(a.db.from("perspectives").delete().eq("kst_date", D).select())) === 1);
 
+  // ── actual time in seconds; minutes kept in step for the previous app version ──
+  {
+    const { data: tp } = await a.db.from("study_plans").select("id").eq("user_id", a.id).eq("title", "public").single();
+    const { data: tt } = await a.db.from("plan_tasks").insert({ plan_id: tp!.id, scheduled_date: "2026-12-16", title: "secs", actual_seconds: 125 }).select("id, actual_seconds, actual_minutes").single();
+    check("seconds saved exactly, minutes rounded", tt?.actual_seconds === 125 && tt?.actual_minutes === 2);
+    const { data: up } = await a.db.from("plan_tasks").update({ actual_minutes: 7 }).eq("id", tt!.id).select("actual_seconds").single();
+    check("old app writing minutes updates seconds", up?.actual_seconds === 420);
+    check("negative seconds rejected", (await a.db.from("plan_tasks").update({ actual_seconds: -1 }).eq("id", tt!.id)).error !== null);
+    await a.db.from("plan_tasks").delete().eq("id", tt!.id);
+  }
+
   // ── plan color ──
   check("plan color rejects non-hex", (await a.db.from("study_plans").insert({ title: "c", start_date: "2026-12-01", end_date: "2026-12-02", color: "red" })).error !== null);
 

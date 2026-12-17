@@ -34,7 +34,7 @@ export default async function MemberDayPage({ params, searchParams }: { params: 
       .order("created_at"),
     // RLS: groupmates see public plans; the professor also sees progress_only / professor_only.
     supabase.from("study_plans").select("id, title, track, start_date, end_date, color").eq("user_id", id).order("start_date"),
-    supabase.from("plan_tasks").select("plan_id, is_completed, scheduled_date, actual_minutes").eq("user_id", id),
+    supabase.from("plan_tasks").select("plan_id, is_completed, scheduled_date, actual_seconds").eq("user_id", id),
   ]);
   if (!who) notFound(); // not in my group (RLS hides the profile)
   const row = board?.find((r) => r.user_id === id);

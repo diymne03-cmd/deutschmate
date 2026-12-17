@@ -3,20 +3,21 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Elapsed } from "@/components/elapsed";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatDuration } from "@/lib/progress";
 
 export type TaskRow = {
   id: string;
   title: string;
   is_completed: boolean;
   target_minutes: number | null;
-  actual_minutes: number | null;
+  actual_seconds: number | null;
   note: string | null;
   study_plans: { title: string; color: string } | null;
   task_sessions: { started_at: string; ended_at: string | null }[];
 };
 
 /**
- * One own task: toggle, timer (today only), record minutes/note, delete.
+ * One own task: toggle, timer (today only), record time/note, delete.
  * `future` disables completing; `isToday` enables the start/stop timer.
  */
 export function TaskItem({ task, future, isToday, compact = false }: { task: TaskRow; future: boolean; isToday: boolean; compact?: boolean }) {
@@ -48,7 +49,7 @@ export function TaskItem({ task, future, isToday, compact = false }: { task: Tas
             )}
             {task.study_plans?.title}
             {task.target_minutes !== null && ` · 목표 ${task.target_minutes}분`}
-            {task.actual_minutes !== null && ` · 실제 ${task.actual_minutes}분`}
+            {task.actual_seconds !== null && ` · 실제 ${formatDuration(task.actual_seconds)}`}
           </p>
         </div>
         {running ? (
@@ -81,7 +82,8 @@ export function TaskItem({ task, future, isToday, compact = false }: { task: Tas
             <input type="hidden" name="id" value={task.id} />
             <div className="flex gap-2">
               <Input name="target_minutes" type="number" min={0} max={1440} defaultValue={task.target_minutes ?? ""} placeholder="목표(분)" aria-label="목표 시간(분)" />
-              <Input name="actual_minutes" type="number" min={0} max={1440} defaultValue={task.actual_minutes ?? ""} placeholder="실제(분)" aria-label="실제 시간(분)" />
+              <Input name="actual_min" type="number" min={0} max={1440} defaultValue={task.actual_seconds === null ? "" : Math.floor(task.actual_seconds / 60)} placeholder="실제(분)" aria-label="실제 시간(분)" />
+              <Input name="actual_sec" type="number" min={0} max={59} defaultValue={task.actual_seconds === null ? "" : task.actual_seconds % 60} placeholder="초" aria-label="실제 시간(초)" />
             </div>
             <textarea
               name="note"

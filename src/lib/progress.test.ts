@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { between, formatMinutes, heatmap, percent, rateOf, sessionMinutes, streak, totalMinutes, type TaskLike } from "./progress";
+import { between, formatDuration, heatmap, percent, rateOf, sessionSeconds, streak, totalSeconds, type TaskLike } from "./progress";
 
-const t = (scheduled_date: string, is_completed: boolean, actual_minutes: number | null = null): TaskLike => ({
+const t = (scheduled_date: string, is_completed: boolean, actual_seconds: number | null = null): TaskLike => ({
   scheduled_date,
   is_completed,
-  actual_minutes,
+  actual_seconds,
 });
 
 describe("percent / rateOf", () => {
@@ -40,20 +40,20 @@ describe("streak", () => {
   });
 });
 
-describe("sessionMinutes", () => {
+describe("sessionSeconds", () => {
   it("sums stopped sessions and counts a running one up to now", () => {
     const s = [
       { started_at: "2026-12-17T00:00:00Z", ended_at: "2026-12-17T00:25:00Z" },
       { started_at: "2026-12-17T01:00:00Z", ended_at: "2026-12-17T01:10:20Z" },
       { started_at: "2026-12-17T02:00:00Z", ended_at: null },
     ];
-    expect(sessionMinutes(s.slice(0, 2))).toBe(35);
-    expect(sessionMinutes(s, Date.parse("2026-12-17T02:05:00Z"))).toBe(40);
-    expect(sessionMinutes([])).toBe(0);
+    expect(sessionSeconds(s.slice(0, 2))).toBe(35 * 60 + 20);
+    expect(sessionSeconds(s, Date.parse("2026-12-17T02:05:07Z"))).toBe(40 * 60 + 27);
+    expect(sessionSeconds([])).toBe(0);
   });
 });
 
-describe("heatmap / between / minutes", () => {
+describe("heatmap / between / seconds", () => {
   const tasks = [t("2026-12-17", true, 30), t("2026-12-17", false, 10), t("2026-12-04", true, 20), t("2026-12-03", true, 99)];
   it("covers exactly the last 14 days, oldest first", () => {
     const cells = heatmap(tasks, "2026-12-17");
@@ -62,10 +62,13 @@ describe("heatmap / between / minutes", () => {
     expect(cells[13]).toEqual({ date: "2026-12-17", total: 2, done: 1, rate: 50 });
     expect(cells[5].rate).toBeNull();
   });
-  it("filters inclusive ranges and sums minutes", () => {
+  it("filters inclusive ranges and sums seconds", () => {
     expect(between(tasks, "2026-12-04", "2026-12-17")).toHaveLength(3);
-    expect(totalMinutes(tasks)).toBe(159);
-    expect(formatMinutes(159)).toBe("2시간 39분");
-    expect(formatMinutes(45)).toBe("45분");
+    expect(totalSeconds(tasks)).toBe(159);
+    expect(formatDuration(159)).toBe("2분 39초");
+    expect(formatDuration(45)).toBe("45초");
+    expect(formatDuration(120)).toBe("2분 0초");
+    expect(formatDuration(3723)).toBe("1시간 2분 3초");
+    expect(formatDuration(0)).toBe("0초");
   });
 });

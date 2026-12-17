@@ -431,6 +431,7 @@ export type Database = {
       plan_tasks: {
         Row: {
           actual_minutes: number | null
+          actual_seconds: number | null
           completed_at: string | null
           id: string
           is_completed: boolean
@@ -444,6 +445,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actual_minutes?: number | null
+          actual_seconds?: number | null
           completed_at?: string | null
           id?: string
           is_completed?: boolean
@@ -456,6 +458,7 @@ export type Database = {
         }
         Update: {
           actual_minutes?: number | null
+          actual_seconds?: number | null
           completed_at?: string | null
           id?: string
           is_completed?: boolean

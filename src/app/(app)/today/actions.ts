@@ -3,7 +3,7 @@
 // Own tasks only: RLS ("tasks: owner all") rejects anything else. These validate input and the KST rules.
 import { revalidatePath } from "next/cache";
 import { isValidDate, kstToday } from "@/lib/kst";
-import { sessionMinutes } from "@/lib/progress";
+import { sessionSeconds } from "@/lib/progress";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -14,6 +14,18 @@ function minutes(fd: FormData, k: string): number | null {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 0 || n > 1440) throw new Error("분은 0~1440 사이 정수");
   return n;
+}
+
+/** Hand-entered actual time from 분 + 초 boxes; both empty → no record. */
+function actualSeconds(fd: FormData): number | null {
+  const m = text(fd, "actual_min");
+  const s = text(fd, "actual_sec");
+  if (!m && !s) return null;
+  const min = m ? Number(m) : 0;
+  const sec = s ? Number(s) : 0;
+  if (!Number.isInteger(min) || min < 0 || min > 1440) throw new Error("분은 0~1440 사이 정수");
+  if (!Number.isInteger(sec) || sec < 0 || sec > 59) throw new Error("초는 0~59 사이 정수");
+  return min * 60 + sec;
 }
 
 function done(res: { error: { message: string } | null }) {
@@ -39,10 +51,10 @@ export async function addTask(fd: FormData) {
 
 type Db = Awaited<ReturnType<typeof createClient>>;
 
-// Timed tasks: actual_minutes = sum of sessions (overwrites a hand-typed value once the timer is used).
-async function syncMinutes(supabase: Db, taskId: string) {
+// Timed tasks: actual_seconds = sum of sessions (overwrites a hand-typed value once the timer is used).
+async function syncSeconds(supabase: Db, taskId: string) {
   const { data } = await supabase.from("task_sessions").select("started_at, ended_at").eq("task_id", taskId);
-  const { error } = await supabase.from("plan_tasks").update({ actual_minutes: sessionMinutes(data ?? []) }).eq("id", taskId);
+  const { error } = await supabase.from("plan_tasks").update({ actual_seconds: sessionSeconds(data ?? []) }).eq("id", taskId);
   if (error) throw new Error(error.message);
 }
 
@@ -52,7 +64,7 @@ async function stopRunning(supabase: Db, taskId?: string) {
   if (taskId) q = q.eq("task_id", taskId);
   const { data, error } = await q.select("task_id");
   if (error) throw new Error(error.message);
-  for (const s of data ?? []) await syncMinutes(supabase, s.task_id);
+  for (const s of data ?? []) await syncSeconds(supabase, s.task_id);
 }
 
 /** Starts timing a task of today (KST). Any other running timer is stopped first: one at a time. */
@@ -95,7 +107,7 @@ export async function updateTask(fd: FormData) {
   done(
     await supabase
       .from("plan_tasks")
-      .update({ actual_minutes: minutes(fd, "actual_minutes"), target_minutes: minutes(fd, "target_minutes"), note })
+      .update({ actual_seconds: actualSeconds(fd), target_minutes: minutes(fd, "target_minutes"), note })
       .eq("id", text(fd, "id")),
   );
 }

@@ -1,18 +1,18 @@
 import type { TaskRow } from "@/components/task-item";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatMinutes, sessionMinutes } from "@/lib/progress";
+import { formatDuration, sessionSeconds } from "@/lib/progress";
 
-const hm = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
 /** The day's journal: time per task (timer or hand-entered), the day's total, and the start→stop timeline. */
 export function Journal({ tasks }: { tasks: TaskRow[] }) {
   const now = Date.now();
   const rows = tasks
-    .map((t) => ({ t, min: t.task_sessions.length ? sessionMinutes(t.task_sessions, now) : (t.actual_minutes ?? 0) }))
-    .filter((r) => r.min > 0 || r.t.is_completed)
-    .sort((a, b) => b.min - a.min);
-  const total = rows.reduce((s, r) => s + r.min, 0);
-  const max = Math.max(1, ...rows.map((r) => r.min));
+    .map((t) => ({ t, sec: t.task_sessions.length ? sessionSeconds(t.task_sessions, now) : (t.actual_seconds ?? 0) }))
+    .filter((r) => r.sec > 0 || r.t.is_completed)
+    .sort((a, b) => b.sec - a.sec);
+  const total = rows.reduce((s, r) => s + r.sec, 0);
+  const max = Math.max(1, ...rows.map((r) => r.sec));
   const timeline = tasks
     .flatMap((t) => t.task_sessions.map((s) => ({ ...s, title: t.title })))
     .sort((a, b) => a.started_at.localeCompare(b.started_at));
@@ -22,7 +22,7 @@ export function Journal({ tasks }: { tasks: TaskRow[] }) {
       <CardHeader className="flex flex-row items-baseline justify-between">
         <CardTitle className="text-base">하루 저널</CardTitle>
         <p className="text-sm">
-          총 <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{formatMinutes(total)}</span>
+          총 <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{formatDuration(total)}</span>
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -30,16 +30,16 @@ export function Journal({ tasks }: { tasks: TaskRow[] }) {
           <p className="text-sm text-muted-foreground">아직 기록이 없습니다. 할 일의 ▶ 시작을 누르면 시간이 자동으로 기록됩니다.</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {rows.map(({ t, min }) => (
+            {rows.map(({ t, sec }) => (
               <li key={t.id} className="flex flex-col gap-1 text-sm">
                 <div className="flex justify-between gap-2">
                   <span className="truncate">
                     {t.is_completed ? "✓" : "○"} {t.title}
                   </span>
-                  <span className="shrink-0 tabular-nums">{formatMinutes(min)}</span>
+                  <span className="shrink-0 tabular-nums">{formatDuration(sec)}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950" aria-hidden>
-                  <div className="h-full rounded-full" style={{ width: `${(min / max) * 100}%`, backgroundColor: t.study_plans?.color ?? "#10b981" }} />
+                  <div className="h-full rounded-full" style={{ width: `${(sec / max) * 100}%`, backgroundColor: t.study_plans?.color ?? "#10b981" }} />
                 </div>
               </li>
             ))}
@@ -57,7 +57,7 @@ export function Journal({ tasks }: { tasks: TaskRow[] }) {
                     </span>{" "}
                     {s.title}
                   </span>
-                  <span className="shrink-0 tabular-nums">{formatMinutes(sessionMinutes([s], now))}</span>
+                  <span className="shrink-0 tabular-nums">{formatDuration(sessionSeconds([s], now))}</span>
                 </li>
               ))}
             </ol>

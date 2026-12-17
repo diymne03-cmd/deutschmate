@@ -4,7 +4,7 @@ import { Heatmap, pct, ProgressBar, Stat } from "@/components/progress-widgets";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VISIBILITY } from "@/lib/labels";
 import { getMyProgress } from "@/lib/my-progress";
-import { formatMinutes, rateOf } from "@/lib/progress";
+import { formatDuration, rateOf } from "@/lib/progress";
 import { createClient, requireMember } from "@/lib/supabase/server";
 import { deletePlan } from "./actions";
 import { PlanForm } from "./plan-form";
@@ -29,7 +29,7 @@ export default async function PlansPage() {
         <Stat label="최근 7일 달성률" value={pct(p.weekRate)} />
         <Stat label="전체 달성률" value={pct(p.overallRate)} sub="오늘까지 예정된 할 일 기준" />
         <Stat label="연속 학습일" value={`🔥 ${p.streak}일`} />
-        <Stat label="누적 학습 시간" value={formatMinutes(p.minutes)} />
+        <Stat label="누적 학습 시간" value={formatDuration(p.seconds)} />
       </section>
       <Card>
         <CardHeader>

@@ -1,7 +1,7 @@
 // Progress math shared by the dashboard, plans page and (Phase 4) professor view. Dates are KST "YYYY-MM-DD".
 import { addDays } from "@/lib/kst";
 
-export type TaskLike = { scheduled_date: string; is_completed: boolean; actual_minutes: number | null };
+export type TaskLike = { scheduled_date: string; is_completed: boolean; actual_seconds: number | null };
 
 /** Whole percent, or null when there is nothing to measure. */
 export function percent(done: number, total: number): number | null {
@@ -48,15 +48,20 @@ export function heatmap(tasks: TaskLike[], today: string, days = 14): HeatCell[]
 
 export type SessionLike = { started_at: string; ended_at: string | null };
 
-/** Whole minutes across timer sessions; a running one counts up to `now`. */
-export function sessionMinutes(sessions: SessionLike[], now = Date.now()): number {
+/** Whole seconds across timer sessions; a running one counts up to `now`. */
+export function sessionSeconds(sessions: SessionLike[], now = Date.now()): number {
   const ms = sessions.reduce((sum, s) => sum + ((s.ended_at ? Date.parse(s.ended_at) : now) - Date.parse(s.started_at)), 0);
-  return Math.round(ms / 60000);
+  return Math.max(0, Math.round(ms / 1000));
 }
 
-export const totalMinutes =(tasks: TaskLike[]) => tasks.reduce((sum, t) => sum + (t.actual_minutes ?? 0), 0);
+export const totalSeconds = (tasks: TaskLike[]) => tasks.reduce((sum, t) => sum + (t.actual_seconds ?? 0), 0);
 
-export function formatMinutes(min: number) {
-  const h = Math.floor(min / 60);
-  return h ? `${h}시간 ${min % 60}분` : `${min}분`;
+/** "1시간 2분 3초", "2분 0초", "45초" — zero hours/minutes are left out up front. */
+export function formatDuration(sec: number) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor(sec / 60) % 60;
+  const s = sec % 60;
+  if (h) return `${h}시간 ${m}분 ${s}초`;
+  if (m) return `${m}분 ${s}초`;
+  return `${s}초`;
 }
