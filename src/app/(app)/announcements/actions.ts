@@ -70,6 +70,23 @@ export async function deleteAnnouncement(fd: FormData) {
   revalidatePath("/announcements");
 }
 
+export async function addComment(fd: FormData) {
+  const content = text(fd, "content");
+  if (content.length < 1 || content.length > 1000) throw new Error("댓글은 1~1000자");
+  const supabase = await createClient();
+  // RLS: only on announcements of the caller's own group, as themself.
+  const { error } = await supabase.from("announcement_comments").insert({ announcement_id: text(fd, "announcement_id"), content });
+  if (error) throw new Error(error.message);
+  revalidatePath("/announcements");
+}
+
+export async function deleteComment(fd: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("announcement_comments").delete().eq("id", text(fd, "id"));
+  if (error) throw new Error(error.message);
+  revalidatePath("/announcements");
+}
+
 export async function togglePin(fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase

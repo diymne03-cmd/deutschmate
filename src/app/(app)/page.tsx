@@ -38,7 +38,7 @@ export default async function Home() {
     supabase.rpc("group_board", { p_date: p.today }),
     supabase
       .from("plan_tasks")
-      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title)")
+      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color)")
       .eq("user_id", profile.id)
       .eq("scheduled_date", p.today)
       .order("title"),

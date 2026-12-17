@@ -23,7 +23,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const [{ data: tasks }, { data: plans }] = await Promise.all([
     supabase
       .from("plan_tasks")
-      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title)")
+      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color)")
       .eq("user_id", profile.id)
       .eq("scheduled_date", date)
       .order("title"),

@@ -10,7 +10,7 @@ export type TaskRow = {
   target_minutes: number | null;
   actual_minutes: number | null;
   note: string | null;
-  study_plans: { title: string } | null;
+  study_plans: { title: string; color: string } | null;
 };
 
 /** One own task: toggle, record minutes/note, delete. `future` disables completing. */
@@ -36,6 +36,9 @@ export function TaskItem({ task, future, compact = false }: { task: TaskRow; fut
         <div className="min-w-0 flex-1">
           <p className={`truncate ${task.is_completed ? "text-muted-foreground line-through" : ""}`}>{task.title}</p>
           <p className="text-xs text-muted-foreground">
+            {task.study_plans && (
+              <span aria-hidden className="mr-1 inline-block size-2 rounded-full" style={{ backgroundColor: task.study_plans.color }} />
+            )}
             {task.study_plans?.title}
             {task.target_minutes !== null && ` · 목표 ${task.target_minutes}분`}
             {task.actual_minutes !== null && ` · 실제 ${task.actual_minutes}분`}

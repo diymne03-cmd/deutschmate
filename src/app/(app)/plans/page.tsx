@@ -42,7 +42,7 @@ export default async function PlansPage() {
         const rate = rateOf(planTasks);
         const done = planTasks.filter((t) => t.is_completed).length;
         return (
-          <Card key={plan.id}>
+          <Card key={plan.id} className="border-l-4" style={{ borderLeftColor: plan.color }}>
             <CardHeader>
               <CardTitle className="text-base">{plan.title}</CardTitle>
               <p className="text-xs text-muted-foreground">
@@ -52,7 +52,7 @@ export default async function PlansPage() {
             <CardContent className="flex flex-col gap-3">
               {plan.description && <p className="text-sm">{plan.description}</p>}
               <div className="flex items-center gap-2 text-sm">
-                <ProgressBar value={rate} label={`${plan.title} 진행률`} />
+                <ProgressBar value={rate} label={`${plan.title} 진행률`} color={plan.color} />
                 <span className="shrink-0 tabular-nums">
                   {done}/{planTasks.length} · {pct(rate)}
                 </span>

@@ -12,7 +12,7 @@ export function Stat({ label, value, sub }: { label: string; value: string; sub?
 
 export const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 
-export function ProgressBar({ value, label }: { value: number | null; label: string }) {
+export function ProgressBar({ value, label, color }: { value: number | null; label: string; color?: string }) {
   return (
     <div
       role="progressbar"
@@ -22,7 +22,7 @@ export function ProgressBar({ value, label }: { value: number | null; label: str
       aria-valuenow={value ?? 0}
       className="h-2 w-full overflow-hidden rounded-full bg-muted"
     >
-      <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${value ?? 0}%` }} />
+      <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${value ?? 0}%`, backgroundColor: color }} />
     </div>
   );
 }

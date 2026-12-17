@@ -48,6 +48,7 @@ export async function requireMember() {
   if (!profile) redirect("/login");
   const member = profile.group_members;
   if (!member) redirect("/");
-  const isStaff = member.member_role === "professor" || member.is_content_admin || member.is_leader;
-  return { profile, member, isStaff };
+  // Mirrors can_announce() in SQL (RLS is the real gate; this only hides controls).
+  const canAnnounce = member.member_role === "professor" || member.is_content_admin;
+  return { profile, member, canAnnounce };
 }

@@ -39,6 +39,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcement_comments: {
+        Row: {
+          announcement_id: string
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          author_id?: string
+          content: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          announcement_id?: string
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_comments_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcement_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           author_id: string
@@ -581,6 +621,7 @@ export type Database = {
       }
       study_plans: {
         Row: {
+          color: string
           created_at: string
           description: string | null
           end_date: string
@@ -592,6 +633,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          color?: string
           created_at?: string
           description?: string | null
           end_date: string
@@ -602,6 +644,7 @@ export type Database = {
           visibility?: Database["public"]["Enums"]["plan_visibility"]
         }
         Update: {
+          color?: string
           created_at?: string
           description?: string | null
           end_date?: string
@@ -626,6 +669,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_announce: { Args: Record<PropertyKey, never>; Returns: boolean }
       group_board: {
         Args: { p_date: string }
         Returns: {

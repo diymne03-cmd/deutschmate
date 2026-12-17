@@ -154,13 +154,30 @@ try {
   check("leader can rename group", (await rows(leader.db.from("study_groups").update({ name: "RLS 그룹1!" }).eq("id", g1 as string).select())) === 1);
   check("other group cannot see group 1", (await rows(c.db.from("study_groups").select("id").eq("id", g1 as string))) === 0);
 
-  // ── announcements: staff = professor / content admin / leader ──
+  // ── announcements: professor / content admin only ──
   check("student cannot post announcement", (await b.db.from("announcements").insert({ title: "x" })).error !== null);
-  check("leader can post announcement", (await leader.db.from("announcements").insert({ title: "리더 공지" })).error === null);
+  check("leader (not admin) cannot post announcement", (await leader.db.from("announcements").insert({ title: "리더 공지" })).error !== null);
+  check("professor can post announcement", (await prof.db.from("announcements").insert({ title: "교수 공지" })).error === null);
   check("leader can make a member content admin", (await rows(leader.db.from("group_members").update({ is_content_admin: true }).eq("user_id", a.id).select())) === 1);
   check("content admin can post announcement", (await a.db.from("announcements").insert({ title: "관리자 공지" })).error === null);
   check("groupmate reads group announcements", (await rows(b.db.from("announcements").select("id"))) === 2);
   check("other group reads none", (await rows(c.db.from("announcements").select("id"))) === 0);
+  check("student cannot delete announcement", (await rows(b.db.from("announcements").delete().eq("title", "교수 공지").select())) === 0);
+
+  // ── announcement comments ──
+  const { data: ann } = await admin.from("announcements").select("id").eq("title", "교수 공지").single();
+  const annId = ann!.id;
+  check("student comments on own group's notice", (await b.db.from("announcement_comments").insert({ announcement_id: annId, content: "질문 있어요" })).error === null);
+  check("other group cannot comment", (await c.db.from("announcement_comments").insert({ announcement_id: annId, content: "x" })).error !== null);
+  check("cannot comment as someone else", (await b.db.from("announcement_comments").insert({ announcement_id: annId, content: "x", author_id: a.id })).error !== null);
+  check("groupmate reads comments", (await rows(leader.db.from("announcement_comments").select("id"))) === 1);
+  check("other group reads no comments", (await rows(c.db.from("announcement_comments").select("id"))) === 0);
+  check("student cannot delete another's comment", (await rows(leader.db.from("announcement_comments").delete().eq("announcement_id", annId).select())) === 0);
+  check("cannot edit comments", (await rows(b.db.from("announcement_comments").update({ content: "수정" }).eq("announcement_id", annId).select())) === 0);
+  check("professor moderates (deletes) a comment", (await rows(prof.db.from("announcement_comments").delete().eq("announcement_id", annId).select())) === 1);
+
+  // ── plan color ──
+  check("plan color rejects non-hex", (await a.db.from("study_plans").insert({ title: "c", start_date: "2026-12-01", end_date: "2026-12-02", color: "red" })).error !== null);
 
   // ── sessions ──
   const { error: sessErr } = await prof.db.from("class_sessions").insert({ session_number: 1, title: "rls", session_date: "2026-12-17", status: "published" });

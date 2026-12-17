@@ -40,6 +40,10 @@ export function PlanForm({ plan, defaultStart }: { plan?: Tables<"study_plans">;
           <Input id={`end-${id}`} name="end_date" type="date" defaultValue={v?.end_date ?? plan?.end_date} required />
         </div>
       </div>
+      <div className="flex items-center gap-2">
+        <Label htmlFor={`color-${id}`}>플랜 색상</Label>
+        <Input id={`color-${id}`} name="color" type="color" defaultValue={v?.color ?? plan?.color ?? "#10b981"} className="h-9 w-14 p-1" />
+      </div>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-medium">공개 범위</legend>
         {Object.entries(VISIBILITY).map(([value, opt]) => (
