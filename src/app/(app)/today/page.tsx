@@ -30,7 +30,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       .eq("scheduled_date", date)
       .order("title"),
     supabase.from("study_plans").select("id, title, start_date, end_date").eq("user_id", profile.id).order("start_date"),
-    supabase.from("reflections").select("content").match({ user_id: profile.id, kst_date: date }).maybeSingle(),
+    supabase.from("reflections").select("content, visibility").match({ user_id: profile.id, kst_date: date }).maybeSingle(),
     supabase
       .from("perspectives")
       .select("id, content, created_at, author_id, author:profiles!perspectives_author_id_fkey(display_name)")

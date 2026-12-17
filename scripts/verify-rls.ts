@@ -186,16 +186,17 @@ try {
   check("groupmate/professor cannot read timer sessions", (await rows(b.db.from("task_sessions").select("id"))) === 0 && (await rows(prof.db.from("task_sessions").select("id"))) === 0);
   check("owner reads own sessions", (await rows(a.db.from("task_sessions").select("id"))) === 1);
 
-  // ── reflections: only the author and their professor ──
+  // ── reflections: shared with the professor (default) or private (author only) ──
   const D = "2026-12-17";
-  await a.db.from("reflections").insert({ kst_date: D, content: "첫째 날 회고" });
-  await a.db.from("reflections").insert({ kst_date: "2026-12-16", content: "둘째 날 회고" });
+  await a.db.from("reflections").insert({ kst_date: D, content: "교수님과 공유" }); // default: professor
+  await a.db.from("reflections").insert({ kst_date: "2026-12-16", content: "나만 보기", visibility: "private" });
   const reads = async (u: User) => ((await u.db.from("reflections").select("content").eq("user_id", a.id)).data ?? []).map((r) => r.content).sort().join(",");
-  check("owner reads own reflections", (await reads(a)) === "둘째 날 회고,첫째 날 회고");
-  check("professor reads a student's reflections", (await reads(prof)) === "둘째 날 회고,첫째 날 회고");
+  check("owner reads all own reflections", (await reads(a)) === "교수님과 공유,나만 보기");
+  check("professor reads only shared reflections", (await reads(prof)) === "교수님과 공유");
   check("groupmate reads no reflections", (await reads(b)) === "");
   check("leader reads no reflections", (await reads(leader)) === "");
   check("other group reads no reflections", (await reads(c)) === "");
+  check("'group' visibility no longer allowed", (await a.db.from("reflections").insert({ kst_date: "2026-12-14", content: "x", visibility: "group" })).error !== null);
   check("cannot write a reflection as someone else", (await b.db.from("reflections").insert({ user_id: a.id, kst_date: D, content: "x" })).error !== null);
   check("professor cannot edit a student's reflection", (await rows(prof.db.from("reflections").update({ content: "수정" }).eq("user_id", a.id).select())) === 0);
 

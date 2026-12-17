@@ -95,7 +95,7 @@ export default async function MemberDayPage({ params, searchParams }: { params: 
           )}
           {reflection && (
             <blockquote className="border-l-4 border-emerald-400 pl-3 text-sm">
-              <p className="text-xs text-muted-foreground">한 줄 회고 · 🔒 교수님과 {who.display_name}님만</p>
+              <p className="text-xs text-muted-foreground">한 줄 회고 · 🔒 교수님께 공유됨</p>
               <p className="whitespace-pre-wrap">{reflection.content}</p>
             </blockquote>
           )}

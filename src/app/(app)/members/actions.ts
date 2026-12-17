@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { isValidDate } from "@/lib/kst";
 import { sendPushToUsers } from "@/lib/push";
+import { REFLECTION_VISIBILITY } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -20,6 +21,8 @@ function date(fd: FormData) {
 export async function saveReflection(fd: FormData) {
   const kst_date = date(fd);
   const content = text(fd, "content").slice(0, 500);
+  const visibility = text(fd, "visibility");
+  if (!(visibility in REFLECTION_VISIBILITY)) throw new Error("invalid visibility");
   const supabase = await createClient();
   const {
     data: { user },
@@ -28,7 +31,7 @@ export async function saveReflection(fd: FormData) {
   const { error } = content
     ? await supabase
         .from("reflections")
-        .upsert({ user_id: user.id, kst_date, content, updated_at: new Date().toISOString() })
+        .upsert({ user_id: user.id, kst_date, content, visibility, updated_at: new Date().toISOString() })
     : await supabase.from("reflections").delete().match({ user_id: user.id, kst_date });
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
