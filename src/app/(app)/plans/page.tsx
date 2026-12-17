@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Heatmap, pct, ProgressBar, Stat } from "@/components/progress-widgets";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,10 +16,14 @@ export default async function PlansPage() {
     supabase.from("study_plans").select("*").eq("user_id", profile.id).order("start_date"),
     getMyProgress(profile.id),
   ]);
+  const tracks = [...new Set((plans ?? []).map((x) => x.track).filter((t): t is string => !!t))];
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-4 p-4">
-      <h1 className="text-xl font-bold">내 진행도</h1>
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-xl font-bold">내 진행도</h1>
+        <Link href="/plans/roadmap" className="rounded-full bg-emerald-600 px-3 py-1 text-sm font-medium text-white hover:bg-emerald-700">🗺 로드맵 보기</Link>
+      </div>
       <section aria-label="진행 수치" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="오늘 달성률" value={pct(p.todayRate)} />
         <Stat label="최근 7일 달성률" value={pct(p.weekRate)} />
@@ -46,7 +51,7 @@ export default async function PlansPage() {
             <CardHeader>
               <CardTitle className="text-base">{plan.title}</CardTitle>
               <p className="text-xs text-muted-foreground">
-                {plan.start_date} ~ {plan.end_date} · {VISIBILITY[plan.visibility].label}
+                {plan.track && `${plan.track} · `}{plan.start_date} ~ {plan.end_date} · {VISIBILITY[plan.visibility].label}
               </p>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -60,7 +65,7 @@ export default async function PlansPage() {
               <details>
                 <summary className="cursor-pointer text-sm underline">수정</summary>
                 <div className="mt-3">
-                  <PlanForm plan={plan} defaultStart={p.today} />
+                  <PlanForm plan={plan} defaultStart={p.today} tracks={tracks} />
                 </div>
               </details>
               <form action={deletePlan}>
@@ -79,7 +84,7 @@ export default async function PlansPage() {
           <CardTitle className="text-base">새 플랜</CardTitle>
         </CardHeader>
         <CardContent>
-          <PlanForm defaultStart={p.today} />
+          <PlanForm defaultStart={p.today} tracks={tracks} />
         </CardContent>
       </Card>
     </main>

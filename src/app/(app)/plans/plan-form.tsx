@@ -8,7 +8,7 @@ import type { Tables } from "@/lib/database.types";
 import { PLAN_COLORS, VISIBILITY } from "@/lib/labels";
 import { savePlan } from "./actions";
 
-export function PlanForm({ plan, defaultStart }: { plan?: Tables<"study_plans">; defaultStart: string }) {
+export function PlanForm({ plan, defaultStart, tracks }: { plan?: Tables<"study_plans">; defaultStart: string; tracks: string[] }) {
   const [state, action, pending] = useActionState(savePlan, undefined);
   const v = state?.values; // echoed input after a failed save
   const id = plan?.id ?? "new";
@@ -21,7 +21,23 @@ export function PlanForm({ plan, defaultStart }: { plan?: Tables<"study_plans">;
       {plan && <input type="hidden" name="id" value={plan.id} />}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`title-${id}`}>플랜 제목</Label>
-        <Input id={`title-${id}`} name="title" defaultValue={v?.title ?? plan?.title} maxLength={100} required placeholder="예: 방학 A2 완성" />
+        <Input id={`title-${id}`} name="title" defaultValue={v?.title ?? plan?.title} maxLength={100} required placeholder="예: 필기 준비 → 2/12 응시" />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`track-${id}`}>트랙 (선택, 로드맵의 한 줄)</Label>
+        <Input
+          id={`track-${id}`}
+          name="track"
+          list={`tracks-${id}`}
+          defaultValue={v?.track ?? plan?.track ?? ""}
+          maxLength={40}
+          placeholder="예: 정보처리산업기사 (제1회)"
+        />
+        <datalist id={`tracks-${id}`}>
+          {tracks.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`desc-${id}`}>설명 (선택)</Label>

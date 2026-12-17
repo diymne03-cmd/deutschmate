@@ -628,6 +628,7 @@ export type Database = {
           id: string
           start_date: string
           title: string
+          track: string | null
           user_id: string
           visibility: Database["public"]["Enums"]["plan_visibility"]
         }
@@ -640,6 +641,7 @@ export type Database = {
           id?: string
           start_date: string
           title: string
+          track?: string | null
           user_id?: string
           visibility?: Database["public"]["Enums"]["plan_visibility"]
         }
@@ -651,6 +653,7 @@ export type Database = {
           id?: string
           start_date?: string
           title?: string
+          track?: string | null
           user_id?: string
           visibility?: Database["public"]["Enums"]["plan_visibility"]
         }
