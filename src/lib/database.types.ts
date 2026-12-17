@@ -47,6 +47,7 @@ export type Database = {
           created_at: string
           event_date: string | null
           event_time: string | null
+          group_id: string
           id: string
           is_pinned: boolean
           title: string
@@ -59,6 +60,7 @@ export type Database = {
           created_at?: string
           event_date?: string | null
           event_time?: string | null
+          group_id?: string
           id?: string
           is_pinned?: boolean
           title: string
@@ -70,6 +72,7 @@ export type Database = {
           created_at?: string
           event_date?: string | null
           event_time?: string | null
+          group_id?: string
           id?: string
           is_pinned?: boolean
           title?: string
@@ -82,11 +85,19 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "announcements_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
         ]
       }
       class_sessions: {
         Row: {
           created_by: string
+          group_id: string
           id: string
           published_at: string | null
           raw_notes: string
@@ -98,6 +109,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_by?: string
+          group_id?: string
           id?: string
           published_at?: string | null
           raw_notes?: string
@@ -108,6 +120,7 @@ export type Database = {
         }
         Update: {
           created_by?: string
+          group_id?: string
           id?: string
           published_at?: string | null
           raw_notes?: string
@@ -122,6 +135,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_sessions_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -184,10 +204,56 @@ export type Database = {
           },
         ]
       }
+      group_members: {
+        Row: {
+          group_id: string
+          is_content_admin: boolean
+          is_leader: boolean
+          joined_at: string
+          member_role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          is_content_admin?: boolean
+          is_leader?: boolean
+          joined_at?: string
+          member_role?: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          is_content_admin?: boolean
+          is_leader?: boolean
+          joined_at?: string
+          member_role?: Database["public"]["Enums"]["user_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invite_codes: {
         Row: {
           assigned_role: Database["public"]["Enums"]["user_role"]
           code: string
+          created_at: string
+          created_by: string | null
+          group_id: string | null
           is_content_admin: boolean
           label: string
           used_at: string | null
@@ -197,6 +263,9 @@ export type Database = {
         Insert: {
           assigned_role: Database["public"]["Enums"]["user_role"]
           code: string
+          created_at?: string
+          created_by?: string | null
+          group_id?: string | null
           is_content_admin?: boolean
           label: string
           used_at?: string | null
@@ -205,12 +274,30 @@ export type Database = {
         Update: {
           assigned_role?: Database["public"]["Enums"]["user_role"]
           code?: string
+          created_at?: string
+          created_by?: string | null
+          group_id?: string | null
           is_content_admin?: boolean
           label?: string
           used_at?: string | null
           used_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "invite_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invite_codes_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       nudges: {
         Row: {
@@ -320,10 +407,8 @@ export type Database = {
           display_name: string
           email: string
           id: string
-          is_content_admin: boolean
           quiet_end_hour: number
           quiet_start_hour: number
-          role: Database["public"]["Enums"]["user_role"]
         }
         ComputedFields: never
         Insert: {
@@ -332,10 +417,8 @@ export type Database = {
           display_name: string
           email: string
           id: string
-          is_content_admin?: boolean
           quiet_end_hour?: number
           quiet_start_hour?: number
-          role?: Database["public"]["Enums"]["user_role"]
         }
         Update: {
           avatar_color?: string
@@ -343,10 +426,8 @@ export type Database = {
           display_name?: string
           email?: string
           id?: string
-          is_content_admin?: boolean
           quiet_end_hour?: number
           quiet_start_hour?: number
-          role?: Database["public"]["Enums"]["user_role"]
         }
         Relationships: []
       }
@@ -417,6 +498,36 @@ export type Database = {
           {
             foreignKeyName: "session_attendance_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_groups: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_groups_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -515,6 +626,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      is_leader: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_professor: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_feedbacks: {
@@ -527,6 +640,22 @@ export type Database = {
           professor_name: string
           sent_at: string
         }[]
+      }
+      my_group_id: { Args: Record<PropertyKey, never>; Returns: string }
+      redeem_invite: {
+        Args: {
+          p_code: string
+          p_display_name: string
+          p_email: string
+          p_group_name: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      same_group: { Args: { other: string }; Returns: boolean }
+      transfer_leadership: {
+        Args: { p_new_leader: string }
+        Returns: undefined
       }
     }
     Enums: {
