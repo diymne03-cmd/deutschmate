@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:types": "supabase gen types typescript --linked > src/lib/database.types.ts",
+    "db:types": "supabase gen types typescript --remote > src/lib/database.types.ts",
     "seed:invites": "node --env-file=.env.local scripts/seed-invites.ts",
     "verify:rls": "node --env-file=.env.local scripts/verify-rls.ts"
   },

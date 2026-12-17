@@ -1,5 +1,6 @@
-import { deleteTask, toggleTask, updateTask } from "@/app/(app)/today/actions";
+import { deleteTask, startTimer, stopTimer, toggleTask, updateTask } from "@/app/(app)/today/actions";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Elapsed } from "@/components/elapsed";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -11,12 +12,18 @@ export type TaskRow = {
   actual_minutes: number | null;
   note: string | null;
   study_plans: { title: string; color: string } | null;
+  task_sessions: { started_at: string; ended_at: string | null }[];
 };
 
-/** One own task: toggle, record minutes/note, delete. `future` disables completing. */
-export function TaskItem({ task, future, compact = false }: { task: TaskRow; future: boolean; compact?: boolean }) {
+/**
+ * One own task: toggle, timer (today only), record minutes/note, delete.
+ * `future` disables completing; `isToday` enables the start/stop timer.
+ */
+export function TaskItem({ task, future, isToday, compact = false }: { task: TaskRow; future: boolean; isToday: boolean; compact?: boolean }) {
+  const running = task.task_sessions.find((s) => !s.ended_at);
+  const stoppedMs = task.task_sessions.reduce((sum, s) => sum + (s.ended_at ? Date.parse(s.ended_at) - Date.parse(s.started_at) : 0), 0);
   return (
-    <li className="flex flex-col gap-2 py-3">
+    <li className={`flex flex-col gap-2 py-3 ${running ? "-mx-2 rounded-lg bg-emerald-50 px-2 dark:bg-emerald-950" : ""}`}>
       <div className="flex items-center gap-3">
         <form action={toggleTask}>
           <input type="hidden" name="id" value={task.id} />
@@ -44,6 +51,28 @@ export function TaskItem({ task, future, compact = false }: { task: TaskRow; fut
             {task.actual_minutes !== null && ` · 실제 ${task.actual_minutes}분`}
           </p>
         </div>
+        {running ? (
+          <form action={stopTimer} className="flex items-center gap-2">
+            <input type="hidden" name="id" value={task.id} />
+            <span className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <span aria-hidden className="size-2 animate-pulse rounded-full bg-emerald-500" />
+              실행 중 <Elapsed since={running.started_at} baseMs={stoppedMs} />
+            </span>
+            <Button type="submit" size="sm" variant="outline" className="border-emerald-300 text-emerald-800 dark:text-emerald-200" aria-label={`${task.title} 중지`}>
+              ⏸ 중지
+            </Button>
+          </form>
+        ) : (
+          isToday &&
+          !task.is_completed && (
+            <form action={startTimer}>
+              <input type="hidden" name="id" value={task.id} />
+              <Button type="submit" size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700" aria-label={`${task.title} 시작`}>
+                ▶ {stoppedMs > 0 ? "이어서" : "시작"}
+              </Button>
+            </form>
+          )
+        )}
       </div>
       {!compact && (
         <details className="ml-10">

@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Tables } from "@/lib/database.types";
-import { VISIBILITY } from "@/lib/labels";
+import { PLAN_COLORS, VISIBILITY } from "@/lib/labels";
 import { savePlan } from "./actions";
 
 export function PlanForm({ plan, defaultStart }: { plan?: Tables<"study_plans">; defaultStart: string }) {
   const [state, action, pending] = useActionState(savePlan, undefined);
   const v = state?.values; // echoed input after a failed save
   const id = plan?.id ?? "new";
+  const selected = v?.color ?? plan?.color ?? PLAN_COLORS[0].hex;
+  // Keep a plan's existing off-palette color selectable so editing doesn't silently change it.
+  const colorOptions = PLAN_COLORS.some((c) => c.hex === selected) ? PLAN_COLORS : [...PLAN_COLORS, { hex: selected, name: "현재 색상" }];
 
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -40,10 +43,22 @@ export function PlanForm({ plan, defaultStart }: { plan?: Tables<"study_plans">;
           <Input id={`end-${id}`} name="end_date" type="date" defaultValue={v?.end_date ?? plan?.end_date} required />
         </div>
       </div>
-      <div className="flex items-center gap-2">
-        <Label htmlFor={`color-${id}`}>플랜 색상</Label>
-        <Input id={`color-${id}`} name="color" type="color" defaultValue={v?.color ?? plan?.color ?? "#10b981"} className="h-9 w-14 p-1" />
-      </div>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1 text-sm font-medium">플랜 색상</legend>
+        <div className="flex flex-wrap gap-2">
+          {colorOptions.map((c) => (
+            <label key={c.hex} title={c.name} className="cursor-pointer">
+              <input type="radio" name="color" value={c.hex} defaultChecked={selected === c.hex} className="peer sr-only" />
+              <span className="sr-only">{c.name}</span>
+              <span
+                aria-hidden
+                className="block size-8 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400"
+                style={{ backgroundColor: c.hex }}
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1 text-sm font-medium">공개 범위</legend>
         {Object.entries(VISIBILITY).map(([value, opt]) => (

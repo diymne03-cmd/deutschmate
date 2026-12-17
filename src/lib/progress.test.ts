@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { between, formatMinutes, heatmap, percent, rateOf, streak, totalMinutes, type TaskLike } from "./progress";
+import { between, formatMinutes, heatmap, percent, rateOf, sessionMinutes, streak, totalMinutes, type TaskLike } from "./progress";
 
 const t = (scheduled_date: string, is_completed: boolean, actual_minutes: number | null = null): TaskLike => ({
   scheduled_date,
@@ -37,6 +37,19 @@ describe("streak", () => {
   });
   it("ignores future dates", () => {
     expect(streak(["2026-12-18", "2026-12-17"], today)).toBe(1);
+  });
+});
+
+describe("sessionMinutes", () => {
+  it("sums stopped sessions and counts a running one up to now", () => {
+    const s = [
+      { started_at: "2026-12-17T00:00:00Z", ended_at: "2026-12-17T00:25:00Z" },
+      { started_at: "2026-12-17T01:00:00Z", ended_at: "2026-12-17T01:10:20Z" },
+      { started_at: "2026-12-17T02:00:00Z", ended_at: null },
+    ];
+    expect(sessionMinutes(s.slice(0, 2))).toBe(35);
+    expect(sessionMinutes(s, Date.parse("2026-12-17T02:05:00Z"))).toBe(40);
+    expect(sessionMinutes([])).toBe(0);
   });
 });
 

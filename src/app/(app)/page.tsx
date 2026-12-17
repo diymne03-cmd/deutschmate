@@ -38,7 +38,7 @@ export default async function Home() {
     supabase.rpc("group_board", { p_date: p.today }),
     supabase
       .from("plan_tasks")
-      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color)")
+      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color), task_sessions(started_at, ended_at)")
       .eq("user_id", profile.id)
       .eq("scheduled_date", p.today)
       .order("title"),
@@ -94,7 +94,7 @@ export default async function Home() {
         </CardHeader>
         <CardContent>
           <ul className="divide-y">
-            {myToday?.map((t) => <TaskItem key={t.id} task={t} future={false} compact />)}
+            {myToday?.map((t) => <TaskItem key={t.id} task={t} future={false} isToday compact />)}
           </ul>
           {myToday?.length === 0 && (
             <p className="text-sm text-muted-foreground">

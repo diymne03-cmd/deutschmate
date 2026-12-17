@@ -8,6 +8,7 @@ import { addDays, isValidDate, kstToday } from "@/lib/kst";
 import { rateOf } from "@/lib/progress";
 import { createClient, requireMember } from "@/lib/supabase/server";
 import { addTask } from "./actions";
+import { Journal } from "./journal";
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const weekday = (d: string) => WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()];
@@ -23,7 +24,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const [{ data: tasks }, { data: plans }] = await Promise.all([
     supabase
       .from("plan_tasks")
-      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color)")
+      .select("id, title, is_completed, target_minutes, actual_minutes, note, study_plans(title, color), task_sessions(started_at, ended_at)")
       .eq("user_id", profile.id)
       .eq("scheduled_date", date)
       .order("title"),
@@ -62,11 +63,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </CardHeader>
         <CardContent>
           <ul className="divide-y">
-            {tasks?.map((t) => <TaskItem key={t.id} task={t} future={future} />)}
+            {tasks?.map((t) => <TaskItem key={t.id} task={t} future={future} isToday={date === today} />)}
           </ul>
           {tasks?.length === 0 && <p className="py-2 text-sm text-muted-foreground">이날 할 일이 없습니다.</p>}
         </CardContent>
       </Card>
+
+      {!future && <Journal tasks={tasks ?? []} />}
 
       <Card>
         <CardHeader>

@@ -46,7 +46,15 @@ export function heatmap(tasks: TaskLike[], today: string, days = 14): HeatCell[]
   });
 }
 
-export const totalMinutes = (tasks: TaskLike[]) => tasks.reduce((sum, t) => sum + (t.actual_minutes ?? 0), 0);
+export type SessionLike = { started_at: string; ended_at: string | null };
+
+/** Whole minutes across timer sessions; a running one counts up to `now`. */
+export function sessionMinutes(sessions: SessionLike[], now = Date.now()): number {
+  const ms = sessions.reduce((sum, s) => sum + ((s.ended_at ? Date.parse(s.ended_at) : now) - Date.parse(s.started_at)), 0);
+  return Math.round(ms / 60000);
+}
+
+export const totalMinutes =(tasks: TaskLike[]) => tasks.reduce((sum, t) => sum + (t.actual_minutes ?? 0), 0);
 
 export function formatMinutes(min: number) {
   const h = Math.floor(min / 60);

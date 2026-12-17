@@ -176,6 +176,16 @@ try {
   check("cannot edit comments", (await rows(b.db.from("announcement_comments").update({ content: "수정" }).eq("announcement_id", annId).select())) === 0);
   check("professor moderates (deletes) a comment", (await rows(prof.db.from("announcement_comments").delete().eq("announcement_id", annId).select())) === 1);
 
+  // ── task timer sessions ──
+  const { data: aTask } = await admin.from("plan_tasks").select("id").eq("user_id", a.id).limit(1).single();
+  const { data: bTask } = await admin.from("plan_tasks").select("id").eq("user_id", b.id).limit(1).maybeSingle();
+  check("owner starts a timer on own task", (await a.db.from("task_sessions").insert({ task_id: aTask!.id })).error === null);
+  check("only one running timer per person", (await a.db.from("task_sessions").insert({ task_id: aTask!.id })).error !== null);
+  if (bTask) check("cannot time someone else's task", (await a.db.from("task_sessions").insert({ task_id: bTask.id })).error !== null);
+  check("cannot insert a session as someone else", (await b.db.from("task_sessions").insert({ task_id: aTask!.id, user_id: a.id })).error !== null);
+  check("groupmate/professor cannot read timer sessions", (await rows(b.db.from("task_sessions").select("id"))) === 0 && (await rows(prof.db.from("task_sessions").select("id"))) === 0);
+  check("owner reads own sessions", (await rows(a.db.from("task_sessions").select("id"))) === 1);
+
   // ── plan color ──
   check("plan color rejects non-hex", (await a.db.from("study_plans").insert({ title: "c", start_date: "2026-12-01", end_date: "2026-12-02", color: "red" })).error !== null);
 
