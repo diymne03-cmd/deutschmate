@@ -626,6 +626,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      group_board: {
+        Args: { p_date: string }
+        Returns: {
+          active_dates: string[]
+          avatar_color: string
+          completed: number
+          display_name: string
+          has_plans: boolean
+          member_role: Database["public"]["Enums"]["user_role"]
+          numbers_visible: boolean
+          tasks: Json
+          total: number
+          user_id: string
+        }[]
+      }
       is_leader: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_professor: { Args: Record<PropertyKey, never>; Returns: boolean }

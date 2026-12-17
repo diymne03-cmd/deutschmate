@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { Database } from "@/lib/database.types";
 
 /** Per-request client acting as the signed-in user (RLS applies). */
@@ -40,3 +41,13 @@ export async function getCurrentProfile() {
 }
 
 export const ROLE_LABEL = { student: "학생", professor: "교수님" } as const;
+
+/** For pages that need a group: redirects to /login (signed out) or / (no group, home shows the join form). */
+export async function requireMember() {
+  const profile = await getCurrentProfile();
+  if (!profile) redirect("/login");
+  const member = profile.group_members;
+  if (!member) redirect("/");
+  const isStaff = member.member_role === "professor" || member.is_content_admin || member.is_leader;
+  return { profile, member, isStaff };
+}

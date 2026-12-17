@@ -126,6 +126,23 @@ try {
     (await b.db.from("plan_tasks").insert({ plan_id: pub!.id, scheduled_date: "2026-12-17", title: "hijack" })).error !== null,
   );
 
+  // ── daily board (group_board RPC) ──
+  await a.db.from("plan_tasks").update({ is_completed: true }).eq("title", "task-progress_only");
+  await a.db.from("plan_tasks").update({ is_completed: true }).eq("title", "task-private");
+  type Row = { user_id: string; total: number; completed: number; tasks: { title: string }[]; active_dates: string[]; numbers_visible: boolean };
+  const boardRow = async (u: User) =>
+    ((await u.db.rpc("group_board", { p_date: "2026-12-17" })).data as Row[] | null)?.find((r) => r.user_id === a.id);
+  const bView = await boardRow(b);
+  check("board: groupmate counts public + progress_only (2, 1 done)", bView?.total === 2 && bView.completed === 1);
+  check("board: groupmate sees only public task titles", JSON.stringify(bView?.tasks.map((t) => t.title)) === '["task-public"]');
+  check("board: private completion not in groupmate's streak dates", bView?.active_dates.length === 1);
+  const profView = await boardRow(prof);
+  check("board: professor counts all but private (3)", profView?.total === 3 && profView.tasks.length === 3);
+  const selfView = await boardRow(a);
+  check("board: owner counts everything (4, 2 done)", selfView?.total === 4 && selfView.completed === 2);
+  check("board: other group gets no row for a", (await boardRow(c)) === undefined);
+  check("board: profile-less/anon get nothing", (await rows(createClient(url, anonKey).rpc("group_board", { p_date: "2026-12-17" }))) === 0);
+
   // ── profiles & roles ──
   check("groupmates see each other (4)", (await rows(a.db.from("profiles").select("id"))) === 4);
   check("other group sees only itself", (await rows(c.db.from("profiles").select("id"))) === 1);
