@@ -14,16 +14,19 @@ function check(name: string, ok: boolean) {
 }
 
 const created: string[] = [];
-async function makeUser(label: string, role: "student" | "professor", isAdmin = false) {
+// role null = an auth user with no profile (signed up around the invite flow).
+async function makeUser(label: string, role: "student" | "professor" | null, isAdmin = false) {
   const email = `rls-${label}-${randomBytes(4).toString("hex")}@example.com`;
   const password = randomBytes(16).toString("hex");
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) throw error;
   created.push(data.user.id);
-  const { error: pErr } = await admin
-    .from("profiles")
-    .insert({ id: data.user.id, email, display_name: label, role, is_content_admin: isAdmin });
-  if (pErr) throw pErr;
+  if (role) {
+    const { error: pErr } = await admin
+      .from("profiles")
+      .insert({ id: data.user.id, email, display_name: label, role, is_content_admin: isAdmin });
+    if (pErr) throw pErr;
+  }
   const client = createClient(url, anonKey, { auth: { persistSession: false } });
   const { error: sErr } = await client.auth.signInWithPassword({ email, password });
   if (sErr) throw sErr;
@@ -104,6 +107,23 @@ try {
 
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   check("anonymous cannot read profiles", ((await anon.from("profiles").select("id")).data ?? []).length === 0);
+
+  // An auth user without a profile (bypassed the invite flow) sees nothing.
+  const { data: session, error: sessErr } = await prof.db
+    .from("class_sessions")
+    .insert({ session_number: 9000 + Math.floor(Math.random() * 900), title: "rls", session_date: "2026-12-17", status: "published" })
+    .select()
+    .single();
+  if (sessErr) throw sessErr;
+  await a.db.from("session_attendance").insert({ session_id: session.id, attended: true });
+  check("member sees published session", ((await b.db.from("class_sessions").select("id")).data ?? []).length > 0);
+
+  const outsider = await makeUser("outsider", null);
+  for (const table of ["profiles", "study_plans", "plan_tasks", "announcements", "class_sessions", "session_attendance"] as const) {
+    const { data } = await outsider.db.from(table).select("*").limit(1);
+    check(`profile-less user cannot read ${table}`, (data ?? []).length === 0);
+  }
+  await admin.from("class_sessions").delete().eq("id", session.id); // created_by has no cascade
 } finally {
   // Students first: their feedback rows cascade away, then the professor (feedbacks.professor_id has no cascade).
   for (const id of created.reverse()) {
