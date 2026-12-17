@@ -385,6 +385,49 @@ export type Database = {
           },
         ]
       }
+      perspectives: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+          kst_date: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          content: string
+          created_at?: string
+          id?: string
+          kst_date: string
+          owner_id: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          kst_date?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "perspectives_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "perspectives_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plan_tasks: {
         Row: {
           actual_minutes: number | null
@@ -503,6 +546,39 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reflections: {
+        Row: {
+          content: string
+          kst_date: string
+          updated_at: string
+          user_id: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          kst_date: string
+          updated_at?: string
+          user_id?: string
+          visibility?: string
+        }
+        Update: {
+          content?: string
+          kst_date?: string
+          updated_at?: string
+          user_id?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reflections_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"

@@ -186,6 +186,33 @@ try {
   check("groupmate/professor cannot read timer sessions", (await rows(b.db.from("task_sessions").select("id"))) === 0 && (await rows(prof.db.from("task_sessions").select("id"))) === 0);
   check("owner reads own sessions", (await rows(a.db.from("task_sessions").select("id"))) === 1);
 
+  // ── reflections (group / professor / private) ──
+  const D = "2026-12-17";
+  await a.db.from("reflections").insert({ kst_date: D, content: "그룹 공개 회고", visibility: "group" });
+  await a.db.from("reflections").insert({ kst_date: "2026-12-16", content: "교수님만 회고" }); // default: professor
+  await a.db.from("reflections").insert({ kst_date: "2026-12-15", content: "나만 회고", visibility: "private" });
+  const reads = async (u: User) => ((await u.db.from("reflections").select("content").eq("user_id", a.id)).data ?? []).map((r) => r.content).sort().join(",");
+  check("owner reads all own reflections", (await reads(a)) === "교수님만 회고,그룹 공개 회고,나만 회고");
+  check("groupmate reads only group reflections", (await reads(b)) === "그룹 공개 회고");
+  check("professor reads group + professor reflections", (await reads(prof)) === "교수님만 회고,그룹 공개 회고");
+  check("other group reads no reflections", (await reads(c)) === "");
+  check("cannot write a reflection as someone else", (await b.db.from("reflections").insert({ user_id: a.id, kst_date: D, content: "x" })).error !== null);
+  check("bad reflection visibility rejected", (await a.db.from("reflections").insert({ kst_date: "2026-12-14", content: "x", visibility: "public" })).error !== null);
+
+  // ── perspectives: professor writes, only the student it's about reads ──
+  check("professor leaves a perspective on a student's day", (await prof.db.from("perspectives").insert({ owner_id: a.id, kst_date: D, content: "이렇게도 보였어요" })).error === null);
+  check("professor leaves another on a different day", (await prof.db.from("perspectives").insert({ owner_id: a.id, kst_date: "2026-12-16", content: "둘째 날" })).error === null);
+  check("student cannot leave one on a groupmate's day", (await b.db.from("perspectives").insert({ owner_id: a.id, kst_date: D, content: "나는 이렇게 봤어" })).error !== null);
+  check("leader cannot leave one", (await leader.db.from("perspectives").insert({ owner_id: a.id, kst_date: D, content: "x" })).error !== null);
+  check("cannot leave one on own day", (await prof.db.from("perspectives").insert({ owner_id: prof.id, kst_date: D, content: "x" })).error !== null);
+  check("other group cannot leave one", (await c.db.from("perspectives").insert({ owner_id: a.id, kst_date: D, content: "x" })).error !== null);
+  check("cannot post as the professor", (await b.db.from("perspectives").insert({ owner_id: a.id, kst_date: D, content: "x", author_id: prof.id })).error !== null);
+  check("student reads perspectives on own days", (await rows(a.db.from("perspectives").select("id"))) === 2);
+  check("other students read none", (await rows(b.db.from("perspectives").select("id"))) === 0 && (await rows(leader.db.from("perspectives").select("id"))) === 0);
+  check("cannot edit a perspective", (await rows(prof.db.from("perspectives").update({ content: "수정" }).eq("owner_id", a.id).select())) === 0);
+  check("professor takes one back", (await rows(prof.db.from("perspectives").delete().eq("kst_date", "2026-12-16").select())) === 1);
+  check("student removes one", (await rows(a.db.from("perspectives").delete().eq("kst_date", D).select())) === 1);
+
   // ── plan color ──
   check("plan color rejects non-hex", (await a.db.from("study_plans").insert({ title: "c", start_date: "2026-12-01", end_date: "2026-12-02", color: "red" })).error !== null);
 
